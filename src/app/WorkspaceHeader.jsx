@@ -1,28 +1,39 @@
 import {
+  BarChart3,
   Banknote,
   ClipboardList,
-  History,
   LogOut,
+  MoreHorizontal,
   UtensilsCrossed,
 } from 'lucide-react'
 
-const views = [
-  { id: 'pos', label: 'Pedidos', Icon: ClipboardList },
-  { id: 'history', label: 'Historial', Icon: History },
+const sections = [
+  { id: 'pos', label: 'Pedidos PDV', Icon: ClipboardList },
+  { id: 'sales', label: 'Ventas', Icon: BarChart3 },
   { id: 'menu', label: 'Menú', Icon: UtensilsCrossed },
 ]
 
 function WorkspaceHeader({
   activeView,
   cashOpen,
+  isAdmin,
   profile,
   onCashClick,
+  onMore,
   onNavigate,
   onSignOut,
 }) {
   return (
     <header className="topbar app-topbar">
-      <a aria-label="Mesa, inicio" className="brand-lockup" href="#workspace">
+      <a
+        aria-label="Mesa, inicio"
+        className="brand-lockup"
+        href="#workspace"
+        onClick={(event) => {
+          event.preventDefault()
+          onNavigate('pos')
+        }}
+      >
         <span className="brand-mark">
           <UtensilsCrossed size={19} strokeWidth={2.2} />
         </span>
@@ -30,12 +41,16 @@ function WorkspaceHeader({
           mesa<span>.</span>
         </span>
         <span className="brand-divider" />
-        <span className="brand-product">GESTIÓN</span>
+        <span className="brand-product">RESTAURANTE</span>
       </a>
 
+      <div className="workspace-business-name">
+        HANSEL RODRIGUEZ <span>·</span> LA HABANA
+      </div>
+
       <nav aria-label="Secciones principales" className="workspace-nav">
-        {views
-          .filter(({ id }) => id !== 'menu' || profile?.role === 'admin')
+        {sections
+          .filter(({ id }) => id !== 'menu' || isAdmin)
           .map(({ id, label, Icon }) => (
             <button
               aria-current={activeView === id ? 'page' : undefined}
@@ -48,25 +63,33 @@ function WorkspaceHeader({
               <span>{label}</span>
             </button>
           ))}
+        <button aria-label="Más secciones" onClick={onMore} type="button">
+          <MoreHorizontal size={18} />
+          <span>Más</span>
+        </button>
       </nav>
 
       <div className="topbar-right">
+        <span
+          className={`header-register-status ${cashOpen ? 'register-status-open' : ''}`}
+        >
+          <i />
+          {cashOpen ? 'Caja abierta' : 'Caja cerrada'}
+        </span>
         <button
+          aria-label={cashOpen ? 'Ver resumen de caja' : 'Abrir caja'}
           className={`cash-top-action ${cashOpen ? 'cash-top-open' : 'cash-top-closed'}`}
           onClick={onCashClick}
           type="button"
         >
           <Banknote size={16} />
-          <span>{cashOpen ? 'Caja abierta' : 'Abrir caja'}</span>
+          <span>{cashOpen ? 'Caja' : 'Abrir caja'}</span>
         </button>
         <div className="store-switcher">
           <span className="store-avatar">
-            <UtensilsCrossed size={14} />
+            {(profile?.full_name || 'HR').slice(0, 1)}
           </span>
           <span>{profile?.full_name || 'Equipo'}</span>
-          <span className="open-indicator">
-            <span /> Abierto
-          </span>
         </div>
         <button
           aria-label="Cerrar sesión"

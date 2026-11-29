@@ -208,6 +208,49 @@
   font-size: 9px;
 }
 
+.demo-login-block {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 23px;
+}
+
+.demo-mode-tag {
+  align-self: flex-start;
+  padding: 5px 7px;
+  color: #885b26;
+  background: #fff1dc;
+  border: 1px solid #f0dfc2;
+  border-radius: 3px;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.demo-login-block > p {
+  margin: 1px 0 3px;
+  color: #718177;
+  font-size: 10px;
+}
+
+.demo-login-block .login-submit {
+  margin-top: 0;
+}
+
+.demo-cashier-button {
+  min-height: 37px;
+  color: #3d6953;
+  background: transparent;
+  border: 1px solid #dce8df;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.demo-cashier-button:hover:not(:disabled) {
+  background: #edf4ef;
+}
+
 .login-form {
   display: flex;
   flex-direction: column;

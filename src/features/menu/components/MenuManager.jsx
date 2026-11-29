@@ -36,6 +36,7 @@ import CategoryForm from './CategoryForm.jsx'
 import MenuSkeleton from './MenuSkeleton.jsx'
 import ProductEditForm from './ProductEditForm.jsx'
 import './MenuManager.css'
+import { isSupabaseConfigured } from '../../../lib/supabase.ts'
 
 const currency = new Intl.NumberFormat('es-CU', {
   style: 'currency',
@@ -746,7 +747,11 @@ function MenuManager() {
             )}
             {isMutating ? 'Guardando cambios…' : 'Cambios sincronizados'}
           </span>
-          <span>API simulada · 1 s</span>
+          <span>
+            {isSupabaseConfigured
+              ? 'Sincronizado con Supabase'
+              : 'Guardado en este dispositivo'}
+          </span>
         </footer>
       </main>
 

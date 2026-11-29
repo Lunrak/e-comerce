@@ -7,8 +7,8 @@ import {
   LockKeyhole,
   UtensilsCrossed,
 } from 'lucide-react'
+import { isSupabaseConfigured } from '../../lib/supabase.ts'
 import { signIn } from './authSlice.js'
-import { isSupabaseConfigured } from '../../lib/supabase.js'
 import './LoginPage.css'
 
 function LoginPage() {
@@ -29,11 +29,20 @@ function LoginPage() {
     }
   }
 
+  const enterDemo = async (role) => {
+    setFormError('')
+    try {
+      await dispatch(signIn({ email: '', password: '', role })).unwrap()
+    } catch (signInError) {
+      setFormError(signInError || 'No se pudo abrir la demostración.')
+    }
+  }
+
   const errorMessage = formError || error
 
   return (
     <main className="login-screen">
-      <section className="login-art-panel" aria-hidden="true">
+      <section aria-hidden="true" className="login-art-panel">
         <div className="login-art-topline">
           <span className="login-art-mark">
             <UtensilsCrossed size={18} />
@@ -64,83 +73,114 @@ function LoginPage() {
           <span className="login-eyebrow">PORTAL DEL EQUIPO</span>
           <h2>Bienvenido de vuelta</h2>
           <p className="login-intro">
-            Inicia sesión con tu cuenta de trabajo para continuar.
+            {isSupabaseConfigured
+              ? 'Inicia sesión con tu cuenta de trabajo para continuar.'
+              : 'Prueba pedidos, caja y menú con datos guardados en este navegador.'}
           </p>
 
-          {!isSupabaseConfigured && (
-            <div className="login-config-alert" role="alert">
-              Falta conectar Supabase. Configura la URL y la clave pública en{' '}
-              <code>.env.local</code>.
+          {isSupabaseConfigured ? (
+            <form className="login-form" onSubmit={handleSubmit}>
+              <label htmlFor="login-email">
+                Correo electrónico
+                <input
+                  autoComplete="username"
+                  disabled={status === 'authenticating'}
+                  id="login-email"
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="nombre@restaurante.com"
+                  required
+                  type="email"
+                  value={email}
+                />
+              </label>
+              <label htmlFor="login-password">
+                Contraseña
+                <span className="login-password-wrap">
+                  <LockKeyhole size={15} />
+                  <input
+                    autoComplete="current-password"
+                    disabled={status === 'authenticating'}
+                    id="login-password"
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="Tu contraseña"
+                    required
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                  />
+                  <button
+                    aria-label={
+                      showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                    }
+                    className="login-password-toggle"
+                    onClick={() => setShowPassword((current) => !current)}
+                    type="button"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </span>
+              </label>
+              <button
+                className="login-submit"
+                disabled={status === 'authenticating'}
+                type="submit"
+              >
+                {status === 'authenticating'
+                  ? 'Verificando…'
+                  : 'Iniciar sesión'}
+                {status === 'authenticating' ? (
+                  <span className="button-spinner" />
+                ) : (
+                  <ArrowRight size={17} />
+                )}
+              </button>
+            </form>
+          ) : (
+            <div className="demo-login-block">
+              <span className="demo-mode-tag">
+                MODO LOCAL · DATOS EN ESTE NAVEGADOR
+              </span>
+              <button
+                className="login-submit"
+                disabled={status === 'authenticating'}
+                onClick={() => enterDemo('admin')}
+                type="button"
+              >
+                {status === 'authenticating'
+                  ? 'Preparando…'
+                  : 'Entrar como administrador'}
+                {status === 'authenticating' ? (
+                  <span className="button-spinner" />
+                ) : (
+                  <ArrowRight size={17} />
+                )}
+              </button>
+              <button
+                className="demo-cashier-button"
+                disabled={status === 'authenticating'}
+                onClick={() => enterDemo('cashier')}
+                type="button"
+              >
+                Probar acceso de caja
+              </button>
             </div>
           )}
 
-          <form className="login-form" onSubmit={handleSubmit}>
-            <label htmlFor="login-email">
-              Correo electrónico
-              <input
-                autoComplete="username"
-                disabled={!isSupabaseConfigured || status === 'authenticating'}
-                id="login-email"
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="nombre@restaurante.com"
-                required
-                type="email"
-                value={email}
-              />
-            </label>
-            <label htmlFor="login-password">
-              Contraseña
-              <span className="login-password-wrap">
-                <LockKeyhole size={15} />
-                <input
-                  autoComplete="current-password"
-                  disabled={
-                    !isSupabaseConfigured || status === 'authenticating'
-                  }
-                  id="login-password"
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Tu contraseña"
-                  required
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                />
-                <button
-                  aria-label={
-                    showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
-                  }
-                  className="login-password-toggle"
-                  onClick={() => setShowPassword((current) => !current)}
-                  type="button"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </span>
-            </label>
-            {errorMessage && (
-              <p className="login-error" role="alert">
-                {errorMessage}
-              </p>
-            )}
-            <button
-              className="login-submit"
-              disabled={!isSupabaseConfigured || status === 'authenticating'}
-              type="submit"
-            >
-              {status === 'authenticating' ? 'Verificando…' : 'Iniciar sesión'}
-              {status === 'authenticating' ? (
-                <span className="button-spinner" />
-              ) : (
-                <ArrowRight size={17} />
-              )}
-            </button>
-          </form>
+          {errorMessage && (
+            <p className="login-error" role="alert">
+              {errorMessage}
+            </p>
+          )}
           <p className="login-help">
-            El acceso se administra desde el panel de Supabase.
+            {isSupabaseConfigured
+              ? 'El acceso se administra desde Supabase.'
+              : 'La demostración es local y no comparte información entre dispositivos.'}
           </p>
         </div>
         <footer className="login-footer">
           <span>© 2026 Mesa</span>
-          <span>Acceso seguro</span>
+          <span>
+            {isSupabaseConfigured ? 'Acceso seguro' : 'Entorno de demostración'}
+          </span>
         </footer>
       </section>
     </main>

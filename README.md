@@ -1,38 +1,35 @@
-# Mesa Gestión - Sistema de Administración para Restaurantes
+# Mesa Gestión
 
-Aplicación web para la gestión integral de un restaurante, permitiendo administrar el menú, la caja y los pedidos en tiempo real. Este proyecto es una demostración completa de desarrollo Full-Stack, utilizando tecnologías modernas para el frontend y un backend como servicio (BaaS) para la persistencia y la lógica de negocio.
+Aplicación React/Vite para administrar el menú, caja, ventas y pedidos de un restaurante. Con Supabase configurado, los datos se sincronizan en la nube; sin credenciales funciona en modo demo y conserva los datos en el navegador.
 
-## 🎯 Propósito del Proyecto
+## Desarrollo
 
-El objetivo fue construir una herramienta práctica y funcional que resolviera una necesidad real en el sector de la hostelería: la gestión de pedidos y la administración del menú. El proyecto se centra en la seguridad (autenticación y roles), la integridad de los datos (validación en el backend) y la experiencia de usuario (sincronización en vivo).
+```sh
+npm install
+npm run dev
+```
 
-## ✨ Características Principales
+Este repositorio es una aplicación web con Vite, no una app Expo. Abre la URL que imprime Vite (normalmente `http://localhost:5173`). Si Supabase no está configurado, entra por **Modo local** como administrador o caja; los cambios se guardan en el almacenamiento local de ese navegador. No se requiere cuenta para explorar la demo.
 
-- **Autenticación y Roles**: Sistema de login con roles diferenciados: `admin` (puede editar el menú y precios) y `cashier` (puede operar la caja y los pedidos).
-- **Gestión del Menú**: CRUD completo de productos, categorías y precios, con sincronización en vivo entre todas las sesiones conectadas.
-- **Operación de Caja y Pedidos**: Apertura de caja, creación de pedidos, gestión de un carrito de compras (con persistencia local) y registro de pagos.
-- **Seguridad a Nivel de Base de Datos**: Uso de Row Level Security (RLS) en Supabase para garantizar que los usuarios solo puedan acceder a los datos de su negocio y que los roles se respeten a nivel de base de datos.
-- **Integridad de Datos**: Los precios y totales de los pedidos son recalculados en el backend (PostgreSQL) para evitar manipulaciones desde el cliente.
+## Supabase
 
-## 🛠️ Stack Tecnológico
+1. Crea un proyecto y copia `.env.example` a `.env.local`.
+2. Completa `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con la URL y la clave pública `anon`/publishable del proyecto.
+3. Ejecuta `supabase/migrations/20261104000100_initial_schema.sql` desde el SQL Editor de Supabase. La migración crea el esquema, RLS, RPCs y el menú inicial.
+4. Crea cuentas desde **Authentication → Users → Add user**. No existe registro público.
+5. Vincula cada usuario con el negocio desde el SQL Editor. Usa `admin` para administrador o `cashier` para cajero:
 
-- **Frontend**: React, Vite, TypeScript, Tailwind CSS
-- **Backend y Base de Datos**: Supabase (PostgreSQL, Autenticación, RLS, RPCs)
-- **Control de Calidad**: ESLint, Prettier
+```sql
+insert into public.profiles (id, business_id, full_name, role)
+select id, '00000000-0000-4000-8000-000000000001', 'Nombre del equipo', 'admin'
+from auth.users
+where email = 'admin@restaurante.com';
+```
 
-## 🚀 Cómo Probar
+El rol `admin` puede editar productos, categorías y precios. `cashier` puede abrir caja y operar pedidos, pero RLS bloquea cambios del menú en la base de datos.
 
-1.  Clona el repositorio: `git clone https://github.com/Lunrak/e-comerce.git`
-2.  Instala las dependencias: `npm install`
-3.  Configura las variables de entorno:
-    - Copia `.env.example` a `.env.local`.
-    - Rellena `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` con las credenciales de tu proyecto de Supabase.
-4.  Ejecuta la migración SQL en el editor de Supabase para crear el esquema de la base de datos.
-5.  Crea un usuario y asígnale un rol (`admin` o `cashier`) siguiendo las instrucciones del `README` del repositorio.
-6.  Inicia la aplicación: `npm run dev`
+La sesión, el menú, los pedidos, la caja y los pagos se guardan en Supabase. Los cambios del menú se sincronizan en vivo entre sesiones conectadas. El carrito sin confirmar se guarda en `localStorage` de ese navegador y se limpia al confirmar pedido o cerrar sesión. La migración recalcula precios en Postgres; no confía en los totales enviados por el cliente.
 
-## 💡 Aspectos Técnicos a Destacar
+La clave `service_role` nunca debe entrar en el frontend ni en variables `VITE_*`.
 
-- **Arquitectura Full-Stack**: El proyecto no se limita al frontend; implementa una lógica de backend robusta utilizando las capacidades de Supabase (RLS, RPCs), demostrando una comprensión profunda de la seguridad y la integridad de los datos.
-- **Seguridad en Profundidad**: La implementación de Row Level Security (RLS) y el recálculo de precios en el servidor son ejemplos de buenas prácticas de seguridad, cruciales en aplicaciones de comercio.
-- **Sincronización en Tiempo Real**: La capacidad de sincronizar los cambios del menú entre múltiples sesiones demuestra el uso de funcionalidades avanzadas de Supabase, mejorando la colaboración y la consistencia de los datos.
+Sin URL/clave de un proyecto Supabase no puede validarse la sesión ni la sincronización entre dispositivos desde este entorno. El login informa cuando faltan las variables.

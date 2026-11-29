@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Trash2, X } from 'lucide-react'
+import { ImagePlus, Plus, Sparkles, Trash2, X } from 'lucide-react'
 
 const createId = (prefix) =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -27,9 +27,25 @@ function ProductEditForm({
     modifiers: structuredClone(product?.modifiers ?? []),
   }))
   const [validationError, setValidationError] = useState('')
+  const [aiMessage, setAiMessage] = useState('')
 
   const updateDraft = (key, value) => {
     setDraft((current) => ({ ...current, [key]: value }))
+  }
+
+  const generateDescription = () => {
+    const category = categories.find((item) => item.id === draft.categoryId)
+    const description = draft.name.trim()
+      ? `${draft.name.trim()} preparado al momento en nuestra cocina${category ? `, especialidad de ${category.name.toLowerCase()}` : ''}.`
+      : ''
+    updateDraft('description', description)
+    setAiMessage('Borrador de descripción generado; revísalo antes de guardar.')
+  }
+
+  const explainImageTool = () => {
+    setAiMessage(
+      'La mejora automática requiere conectar un proveedor de imágenes.',
+    )
   }
 
   const updateModifierGroup = (groupId, key, value) => {
@@ -204,6 +220,40 @@ function ProductEditForm({
                 </div>
               </div>
 
+              <div className="product-image-editor">
+                <div className="product-image-preview">
+                  {draft.image ? (
+                    <img
+                      alt={`Vista previa de ${draft.name || 'producto'}`}
+                      src={draft.image}
+                    />
+                  ) : (
+                    <ImagePlus size={23} />
+                  )}
+                </div>
+                <div className="product-image-controls">
+                  <label className="field-label" htmlFor="product-image-url">
+                    Imagen del producto
+                    <input
+                      id="product-image-url"
+                      onChange={(event) =>
+                        updateDraft('image', event.target.value)
+                      }
+                      placeholder="https://…"
+                      type="url"
+                      value={draft.image}
+                    />
+                  </label>
+                  <button
+                    className="text-action"
+                    onClick={explainImageTool}
+                    type="button"
+                  >
+                    <Sparkles size={14} /> Mejorar imagen
+                  </button>
+                </div>
+              </div>
+
               <label className="field-label" htmlFor="product-name">
                 Nombre del producto
                 <input
@@ -233,6 +283,18 @@ function ProductEditForm({
                   {draft.description.length}/180 caracteres
                 </span>
               </label>
+              <button
+                className="text-action generated-description-action"
+                onClick={generateDescription}
+                type="button"
+              >
+                <Sparkles size={14} /> Generar descripción
+              </button>
+              {aiMessage && (
+                <p className="field-hint ai-tool-message" role="status">
+                  {aiMessage}
+                </p>
+              )}
 
               <label className="field-label" htmlFor="product-category">
                 Categoría

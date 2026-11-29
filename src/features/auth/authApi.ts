@@ -1,4 +1,20 @@
 import { requireSupabase } from '../../lib/supabase.ts'
+import { isSupabaseConfigured } from '../../lib/supabase.ts'
+
+const DEMO_SESSION_KEY = 'mesa:demo-session:v1'
+
+function demoIdentity(role: 'admin' | 'cashier' = 'admin') {
+  const profile = {
+    id: `demo-${role}`,
+    business_id: 'demo-restaurant',
+    full_name: role === 'admin' ? 'Hansel Rodriguez' : 'Equipo de caja',
+    role,
+  }
+  return {
+    user: { id: profile.id, email: `${role}@mesa.local` },
+    profile,
+  }
+}
 
 async function getProfile(userId: string) {
   const client = requireSupabase()
@@ -18,6 +34,15 @@ async function getProfile(userId: string) {
 }
 
 export async function restoreSession() {
+  if (!isSupabaseConfigured) {
+    try {
+      const session = localStorage.getItem(DEMO_SESSION_KEY)
+      return session ? JSON.parse(session) : null
+    } catch {
+      localStorage.removeItem(DEMO_SESSION_KEY)
+      return null
+    }
+  }
   const client = requireSupabase()
   const { data, error } = await client.auth.getSession()
   if (error) throw error
@@ -29,7 +54,16 @@ export async function restoreSession() {
   }
 }
 
-export async function signIn(credentials: { email: string; password: string }) {
+export async function signIn(credentials: {
+  email: string
+  password: string
+  role?: 'admin' | 'cashier'
+}) {
+  if (!isSupabaseConfigured) {
+    const identity = demoIdentity(credentials.role ?? 'admin')
+    localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(identity))
+    return identity
+  }
   const client = requireSupabase()
   const { data, error } = await client.auth.signInWithPassword(credentials)
   if (error) throw error
@@ -47,6 +81,10 @@ export async function signIn(credentials: { email: string; password: string }) {
 }
 
 export async function signOut() {
+  if (!isSupabaseConfigured) {
+    localStorage.removeItem(DEMO_SESSION_KEY)
+    return
+  }
   const client = requireSupabase()
   const { error } = await client.auth.signOut()
   if (error) throw error

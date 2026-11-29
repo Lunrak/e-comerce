@@ -3,6 +3,40 @@
   z-index: 25;
   top: 0;
   box-shadow: 0 1px 5px rgb(22 46 34 / 4%);
+  color: #fff;
+  background: #1762c4;
+  border-bottom-color: #1457ad;
+}
+
+.app-topbar .brand-lockup,
+.app-topbar .brand-product {
+  color: #fff;
+}
+
+.app-topbar .brand-mark {
+  color: #1958a7;
+  background: #fff;
+}
+
+.app-topbar .brand-name > span {
+  color: #ffb267;
+}
+
+.app-topbar .brand-divider {
+  background: rgb(255 255 255 / 27%);
+}
+
+.workspace-business-name {
+  color: rgb(255 255 255 / 68%);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  white-space: nowrap;
+}
+
+.workspace-business-name > span {
+  padding: 0 3px;
+  color: #ffb267;
 }
 
 .workspace-nav {
@@ -19,7 +53,7 @@
   align-items: center;
   gap: 7px;
   padding: 0 14px;
-  color: #74817a;
+  color: rgb(255 255 255 / 77%);
   background: transparent;
   border: 0;
   font-size: 11px;
@@ -28,11 +62,11 @@
 }
 
 .workspace-nav button:hover {
-  color: var(--menu-green-dark);
+  color: #fff;
 }
 
 .workspace-nav button.workspace-nav-active {
-  color: var(--menu-green-dark);
+  color: #fff;
 }
 
 .workspace-nav button.workspace-nav-active::after {
@@ -41,8 +75,17 @@
   right: 12px;
   bottom: 0;
   left: 12px;
-  background: var(--menu-green);
+  background: #ffad54;
   content: '';
+}
+
+.workspace-nav button:last-child {
+  padding-right: 10px;
+  padding-left: 10px;
+}
+
+.bottom-navigation {
+  display: none;
 }
 
 .cash-top-action {
@@ -62,6 +105,37 @@
 
 .cash-top-action:hover {
   background: #ffebd9;
+}
+
+.app-topbar .cash-top-action.cash-top-closed {
+  color: #fff;
+  background: #e27a36;
+  border-color: #ef9351;
+}
+
+.app-topbar .cash-top-action.cash-top-open {
+  color: #fff;
+  background: #14835b;
+  border-color: #2b9a72;
+}
+
+.app-topbar .store-switcher {
+  color: #fff;
+}
+
+.app-topbar .store-avatar,
+.app-topbar .topbar-profile {
+  color: #fff;
+  background: rgb(255 255 255 / 16%);
+}
+
+.app-topbar .open-indicator {
+  color: #e5f5e9;
+  background: rgb(15 83 63 / 38%);
+}
+
+.app-topbar .open-indicator > span {
+  background: #9ce09d;
 }
 
 .cash-top-action.cash-top-open {
@@ -1294,6 +1368,10 @@
 }
 
 @media (max-width: 900px) {
+  .workspace-business-name {
+    display: none;
+  }
+
   .workspace-page {
     width: min(100% - 40px, 720px);
   }
@@ -1310,30 +1388,67 @@
 }
 
 @media (max-width: 640px) {
+  .workspace-app {
+    padding-bottom: 66px;
+  }
+
+  .app-topbar {
+    height: 58px;
+    padding: 0 12px;
+  }
+
+  .app-topbar .brand-product,
+  .app-topbar .brand-divider,
+  .workspace-business-name {
+    display: none;
+  }
+
+  .app-topbar .brand-name {
+    font-size: 18px;
+  }
+
+  .app-topbar .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
   .workspace-nav {
-    gap: 0;
-    margin-left: auto;
+    display: none;
   }
 
-  .workspace-nav button {
+  .bottom-navigation {
+    height: 63px;
+    position: fixed;
+    z-index: 45;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px 8px max(4px, env(safe-area-inset-bottom));
+    background: #1762c4;
+    border-top: 1px solid #1457ad;
+    box-shadow: 0 -4px 16px rgb(20 49 83 / 12%);
+  }
+
+  .bottom-navigation button {
+    min-width: 0;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    gap: 0;
-    padding: 0 9px;
+    flex-direction: column;
+    gap: 4px;
+    color: rgb(255 255 255 / 71%);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    font-size: 8px;
+    font-weight: 600;
   }
 
-  .workspace-nav button > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .workspace-nav button.workspace-nav-active::after {
-    right: 6px;
-    left: 6px;
+  .bottom-navigation button.bottom-nav-active {
+    color: #fff;
+    background: rgb(7 53 119 / 37%);
   }
 
   .cash-top-action {
@@ -1354,7 +1469,7 @@
 
   .workspace-page {
     width: calc(100% - 32px);
-    min-height: calc(100vh - 60px);
+    min-height: calc(100vh - 121px);
     padding-top: 26px;
   }
 

@@ -1,5 +1,6 @@
-import { requireSupabase } from '../../lib/supabase.ts'
+import { isSupabaseConfigured, requireSupabase } from '../../lib/supabase.ts'
 import type { Categoria, Pedido, Producto } from '../../types/index.ts'
+import * as demoApi from './demoApi.js'
 
 function throwIfError(error: { message: string } | null) {
   if (error) throw new Error(error.message)
@@ -56,6 +57,7 @@ function mapOrder(row: any): Pedido {
 }
 
 export async function fetchMenu() {
+  if (!isSupabaseConfigured) return demoApi.fetchMenu()
   const client = requireSupabase()
   const [categoriesResult, productsResult] = await Promise.all([
     client.from('menu_categories').select('*').order('sort_order'),
@@ -72,6 +74,7 @@ export async function fetchMenu() {
 export async function saveCategory(
   category: Omit<Categoria, 'id'> & { id?: string },
 ) {
+  if (!isSupabaseConfigured) return demoApi.saveCategory(category)
   const client = requireSupabase()
   const values = { name: category.name, is_visible: category.isVisible }
   const query = category.id
@@ -83,6 +86,7 @@ export async function saveCategory(
 }
 
 export async function setCategoryVisibility(id: string, isVisible: boolean) {
+  if (!isSupabaseConfigured) return demoApi.setCategoryVisibility(id, isVisible)
   const client = requireSupabase()
   const { data, error } = await client
     .from('menu_categories')
@@ -95,6 +99,7 @@ export async function setCategoryVisibility(id: string, isVisible: boolean) {
 }
 
 export async function deleteCategory(id: string) {
+  if (!isSupabaseConfigured) return demoApi.deleteCategory(id)
   const client = requireSupabase()
   const { error } = await client.from('menu_categories').delete().eq('id', id)
   throwIfError(error)
@@ -104,6 +109,7 @@ export async function deleteCategory(id: string) {
 export async function saveProduct(
   product: Omit<Producto, 'id'> & { id?: string },
 ) {
+  if (!isSupabaseConfigured) return demoApi.saveProduct(product)
   const client = requireSupabase()
   const values = {
     category_id: product.categoryId,
@@ -126,6 +132,7 @@ export async function saveProduct(
 }
 
 export async function setProductVisibility(id: string, isVisible: boolean) {
+  if (!isSupabaseConfigured) return demoApi.setProductVisibility(id, isVisible)
   const client = requireSupabase()
   const { data, error } = await client
     .from('menu_products')
@@ -138,6 +145,7 @@ export async function setProductVisibility(id: string, isVisible: boolean) {
 }
 
 export async function duplicateProduct(id: string) {
+  if (!isSupabaseConfigured) return demoApi.duplicateProduct(id)
   const client = requireSupabase()
   const { data: source, error: readError } = await client
     .from('menu_products')
@@ -161,6 +169,7 @@ export async function duplicateProduct(id: string) {
 }
 
 export async function deleteProduct(id: string) {
+  if (!isSupabaseConfigured) return demoApi.deleteProduct(id)
   const client = requireSupabase()
   const { error } = await client.from('menu_products').delete().eq('id', id)
   throwIfError(error)
@@ -168,6 +177,7 @@ export async function deleteProduct(id: string) {
 }
 
 export async function fetchOrders() {
+  if (!isSupabaseConfigured) return demoApi.fetchOrders()
   const client = requireSupabase()
   const { data, error } = await client
     .from('orders')
@@ -179,6 +189,7 @@ export async function fetchOrders() {
 }
 
 export async function fetchOrderHistory() {
+  if (!isSupabaseConfigured) return demoApi.fetchOrderHistory()
   const client = requireSupabase()
   const { data, error } = await client
     .from('orders')
@@ -190,6 +201,7 @@ export async function fetchOrderHistory() {
 }
 
 export async function createOrder(draft: any) {
+  if (!isSupabaseConfigured) return demoApi.createOrder(draft)
   const client = requireSupabase()
   const { data: orderId, error } = await client.rpc('create_order', {
     p_order_type: draft.type,
@@ -211,6 +223,8 @@ export async function finalizeOrder({
   orderId: string
   paymentMethod: string
 }) {
+  if (!isSupabaseConfigured)
+    return demoApi.finalizeOrder({ orderId, paymentMethod })
   const client = requireSupabase()
   const { error } = await client.rpc('finalize_order', {
     p_order_id: orderId,
@@ -232,6 +246,7 @@ async function getOrder(orderId: string) {
 }
 
 export async function fetchOpenCash() {
+  if (!isSupabaseConfigured) return demoApi.fetchOpenCash()
   const client = requireSupabase()
   const { data, error } = await client
     .from('cash_sessions')
@@ -251,6 +266,7 @@ export async function openCash({
   name: string
   initialAmount: number
 }) {
+  if (!isSupabaseConfigured) return demoApi.openCash({ name, initialAmount })
   const client = requireSupabase()
   const { data, error } = await client.rpc('open_cash_session', {
     p_name: name,
@@ -267,6 +283,7 @@ export async function openCash({
 }
 
 export async function closeCash() {
+  if (!isSupabaseConfigured) return demoApi.closeCash()
   const client = requireSupabase()
   const { data, error } = await client.rpc('close_cash_session')
   throwIfError(error)

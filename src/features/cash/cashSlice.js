@@ -4,8 +4,9 @@ import * as dataApi from '../data/supabaseApi.ts'
 function mapCashSession(row) {
   return {
     id: row.id,
+    currentCashId: row.id,
     name: row.name,
-    isOpen: true,
+    isCashOpen: true,
     initialAmount: Number(row.opening_amount),
     cashCollected: Number(row.cash_collected),
     currentTotal: Number(row.opening_amount) + Number(row.cash_collected),

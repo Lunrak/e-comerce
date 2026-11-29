@@ -5,10 +5,13 @@ import { clearAuth, restoreAuth, signOut } from './features/auth/authSlice.js'
 import { clearCart } from './features/cart/cartSlice.js'
 import { supabase } from './lib/supabase.ts'
 import WorkspaceHeader from './app/WorkspaceHeader.jsx'
+import BottomNavigation from './app/BottomNavigation.jsx'
+import MoreDrawer from './app/MoreDrawer.jsx'
 import CashRegisterModal from './features/cash/CashRegisterModal.jsx'
 import CashSummary from './features/cash/CashSummary.jsx'
 import POSDashboard from './features/orders/POSDashboard.jsx'
 import OrderHistory from './features/orders/OrderHistory.jsx'
+import SalesDashboard from './features/sales/SalesDashboard.jsx'
 import { fetchMenu, resetMenu } from './features/menu/menuSlice.js'
 import { refreshCash, resetCash } from './features/cash/cashSlice.js'
 import {
@@ -17,14 +20,17 @@ import {
   resetOrders,
 } from './features/orders/ordersSlice.js'
 import MenuManager from './features/menu/components/MenuManager.jsx'
+import MenuPreview from './features/menu/components/MenuPreview.jsx'
 import './app/Workspace.css'
 
 function App() {
   const dispatch = useDispatch()
   const { status: authStatus, profile } = useSelector((state) => state.auth)
+  const user = useSelector((state) => state.auth.user)
   const cashOpen = useSelector((state) => state.cash.isCashOpen)
   const [activeView, setActiveView] = useState('pos')
   const [cashModal, setCashModal] = useState(null)
+  const [isMoreOpen, setIsMoreOpen] = useState(false)
 
   useEffect(() => {
     dispatch(restoreAuth())
@@ -107,10 +113,10 @@ function App() {
       <WorkspaceHeader
         activeView={activeView}
         cashOpen={cashOpen}
+        isAdmin={profile?.role === 'admin'}
         onCashClick={() => setCashModal(cashOpen ? 'summary' : 'open')}
-        onNavigate={(view) => {
-          if (view !== 'menu' || profile?.role === 'admin') setActiveView(view)
-        }}
+        onMore={() => setIsMoreOpen(true)}
+        onNavigate={setActiveView}
         onSignOut={handleSignOut}
         profile={profile}
       />
@@ -120,8 +126,14 @@ function App() {
           onOpenCash={() => setCashModal('open')}
         />
       )}
+      {activeView === 'sales' && (
+        <SalesDashboard onOpenHistory={() => setActiveView('history')} />
+      )}
       {activeView === 'history' && <OrderHistory />}
       {activeView === 'menu' && profile?.role === 'admin' && <MenuManager />}
+      {activeView === 'preview' && (
+        <MenuPreview onOpenCart={() => setActiveView('pos')} />
+      )}
 
       {cashModal === 'open' && (
         <CashRegisterModal
@@ -136,6 +148,24 @@ function App() {
             setCashModal(null)
             setActiveView('pos')
           }}
+        />
+      )}
+      <BottomNavigation
+        activeView={activeView}
+        isAdmin={profile?.role === 'admin'}
+        onMore={() => setIsMoreOpen(true)}
+        onNavigate={setActiveView}
+      />
+      {isMoreOpen && (
+        <MoreDrawer
+          onClose={() => setIsMoreOpen(false)}
+          onNavigate={(view) => {
+            if (view !== 'menu' || profile?.role === 'admin') {
+              setActiveView(view)
+            }
+          }}
+          onSignOut={handleSignOut}
+          profile={{ ...profile, email: user?.email }}
         />
       )}
     </div>
