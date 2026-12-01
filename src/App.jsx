@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { clearAuth, restoreAuth, signOut } from './features/auth/authSlice.js'
 import { clearCart } from './features/cart/cartSlice.js'
@@ -26,10 +26,10 @@ import MenuPreview from './features/menu/components/MenuPreview.jsx'
 import './app/Workspace.css'
 
 /**
- * appMode:
- *  - 'welcome'  → página de propaganda (solo si no hay sesión)
- *  - 'store'    → catálogo público + carrito (invitado o autenticado)
- *  - 'workspace'→ área de administración completa
+ * appMode efectivo (derivado, sin setState en effects):
+ *  - 'welcome'   → propaganda (invitado, aún no eligió tienda)
+ *  - 'store'     → catálogo público
+ *  - 'workspace' → panel de administración
  */
 function App() {
   const dispatch = useDispatch()
@@ -43,56 +43,63 @@ function App() {
   const isAuthenticated = authStatus === 'authenticated'
   const isAdmin = profile?.role === 'admin'
 
-  const [appMode, setAppMode] = useState('welcome')
+  // Intención del usuario (solo se cambia en handlers, no en effects)
+  const [guestChoseStore, setGuestChoseStore] = useState(false)
+  const [wantsWorkspace, setWantsWorkspace] = useState(false)
   const [activeView, setActiveView] = useState('pos')
   const [cashModal, setCashModal] = useState(null)
   const [isMoreOpen, setIsMoreOpen] = useState(false)
   const [showLoginModal, setShowLoginModal] = useState(false)
   const [bootstrapped, setBootstrapped] = useState(false)
 
+  const appMode = useMemo(() => {
+    if (!bootstrapped || authStatus === 'loading') return 'loading'
+    if (!isAuthenticated) {
+      return guestChoseStore ? 'store' : 'welcome'
+    }
+    // Sesión válida: tienda por defecto; workspace solo si lo pidió
+    return wantsWorkspace ? 'workspace' : 'store'
+  }, [
+    bootstrapped,
+    authStatus,
+    isAuthenticated,
+    guestChoseStore,
+    wantsWorkspace,
+  ])
+
   // Restaurar sesión al montar
   useEffect(() => {
-    dispatch(restoreAuth()).finally(() => setBootstrapped(true))
-    if (!supabase) return undefined
+    let active = true
+    dispatch(restoreAuth()).finally(() => {
+      if (active) setBootstrapped(true)
+    })
+    if (!supabase)
+      return () => {
+        active = false
+      }
 
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') dispatch(clearAuth())
     })
-    return () => data.subscription.unsubscribe()
+    return () => {
+      active = false
+      data.subscription.unsubscribe()
+    }
   }, [dispatch])
 
-  // Decidir modo inicial según sesión
+  // Cargar datos cuando el modo lo requiere
   useEffect(() => {
-    if (
-      !bootstrapped ||
-      authStatus === 'loading' ||
-      authStatus === 'authenticating'
-    ) {
-      return
-    }
-    if (isAuthenticated) {
-      // Con sesión válida → ir directo a la tienda (con icono de auth)
-      setAppMode((current) => (current === 'welcome' ? 'store' : current))
-    } else {
-      setAppMode('welcome')
-    }
-  }, [bootstrapped, authStatus, isAuthenticated])
+    if (appMode === 'loading' || appMode === 'welcome') return
 
-  // Cargar datos de menú siempre que se entre a tienda o workspace
-  useEffect(() => {
-    if (authStatus === 'unauthenticated') {
-      // Invitados también necesitan el menú público
-      if (appMode === 'store' || appMode === 'workspace') {
-        dispatch(fetchMenu())
-      }
+    if (!isAuthenticated) {
+      dispatch(fetchMenu())
       return
     }
-    if (authStatus !== 'authenticated') return
     dispatch(fetchMenu())
     dispatch(fetchActiveOrders())
     dispatch(fetchOrderHistory())
     dispatch(refreshCash())
-  }, [authStatus, dispatch, profile?.id, appMode])
+  }, [appMode, isAuthenticated, dispatch, profile?.id])
 
   // Realtime del menú (solo autenticados con business_id)
   useEffect(() => {
@@ -129,7 +136,6 @@ function App() {
     }
   }, [authStatus, dispatch, profile?.business_id])
 
-  // Tracking de actividad (última interacción)
   const recordActivity = useCallback(() => {
     if (isAuthenticated) touchActivity()
   }, [isAuthenticated])
@@ -140,9 +146,7 @@ function App() {
     events.forEach((event) =>
       window.addEventListener(event, recordActivity, { passive: true }),
     )
-    // Comprobar expiración cada minuto
     const interval = window.setInterval(() => {
-      // restoreAuth ya limpia si está expirada
       dispatch(restoreAuth())
     }, 60_000)
     return () => {
@@ -161,12 +165,14 @@ function App() {
     dispatch(resetOrders())
     setCashModal(null)
     setActiveView('pos')
-    setAppMode('welcome')
+    setGuestChoseStore(false)
+    setWantsWorkspace(false)
     setIsMoreOpen(false)
   }
 
   const goToStore = () => {
-    setAppMode('store')
+    setGuestChoseStore(true)
+    setWantsWorkspace(false)
     dispatch(fetchMenu())
   }
 
@@ -175,13 +181,16 @@ function App() {
       setShowLoginModal(true)
       return
     }
-    setAppMode('workspace')
+    setWantsWorkspace(true)
     setActiveView('pos')
   }
 
-  // ---- Render ----
+  const onLoginSuccess = () => {
+    setWantsWorkspace(true)
+    setActiveView('pos')
+  }
 
-  if (!bootstrapped || authStatus === 'loading') {
+  if (appMode === 'loading') {
     return (
       <main className="auth-loading" aria-label="Cargando sesión">
         <span className="button-spinner" />
@@ -189,8 +198,7 @@ function App() {
     )
   }
 
-  // Página de bienvenida (solo sin sesión)
-  if (appMode === 'welcome' && !isAuthenticated) {
+  if (appMode === 'welcome') {
     return (
       <>
         <WelcomePage
@@ -200,17 +208,13 @@ function App() {
         {showLoginModal && (
           <LoginModal
             onClose={() => setShowLoginModal(false)}
-            onSuccess={() => {
-              setAppMode('workspace')
-              setActiveView('pos')
-            }}
+            onSuccess={onLoginSuccess}
           />
         )}
       </>
     )
   }
 
-  // Tienda pública (invitado o autenticado)
   if (appMode === 'store') {
     return (
       <div className="store-app">
@@ -272,38 +276,14 @@ function App() {
         {showLoginModal && (
           <LoginModal
             onClose={() => setShowLoginModal(false)}
-            onSuccess={() => {
-              // Tras login desde tienda, quedarse en tienda o ir a workspace
-              setAppMode('workspace')
-              setActiveView('pos')
-            }}
+            onSuccess={onLoginSuccess}
           />
         )}
       </div>
     )
   }
 
-  // Workspace de administración (solo autenticados)
-  if (!isAuthenticated) {
-    return (
-      <>
-        <WelcomePage
-          onGoToStore={goToStore}
-          onOpenAuth={() => setShowLoginModal(true)}
-        />
-        {showLoginModal && (
-          <LoginModal
-            onClose={() => setShowLoginModal(false)}
-            onSuccess={() => {
-              setAppMode('workspace')
-              setActiveView('pos')
-            }}
-          />
-        )}
-      </>
-    )
-  }
-
+  // workspace
   return (
     <div className="workspace-app">
       <WorkspaceHeader
@@ -316,7 +296,7 @@ function App() {
         onSignOut={handleSignOut}
         profile={profile}
         displayName={displayName}
-        onGoToStore={() => setAppMode('store')}
+        onGoToStore={goToStore}
       />
       {activeView === 'pos' && (
         <POSDashboard
@@ -367,7 +347,7 @@ function App() {
           displayName={displayName}
           onGoToStore={() => {
             setIsMoreOpen(false)
-            setAppMode('store')
+            goToStore()
           }}
         />
       )}
