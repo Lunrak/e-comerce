@@ -1,13 +1,6 @@
 import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  User,
-  X,
-} from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LockKeyhole, User, X } from 'lucide-react'
 import { isSupabaseConfigured } from '../../lib/supabase.ts'
 import { signIn } from './authSlice.js'
 import './LoginModal.css'
@@ -51,7 +44,8 @@ function LoginModal({ onClose, onSuccess }) {
           email: '',
           password: '',
           role,
-          displayName: displayName.trim() || (role === 'admin' ? 'Administrador' : 'Caja'),
+          displayName:
+            displayName.trim() || (role === 'admin' ? 'Administrador' : 'Caja'),
         }),
       ).unwrap()
       onSuccess?.()
@@ -163,6 +157,11 @@ function LoginModal({ onClose, onSuccess }) {
           </form>
         ) : (
           <div className="login-modal-demo">
+            <p className="login-modal-demo-hint">
+              Usuario predefinido con historial de ~4 meses:
+              <br />
+              <strong>test</strong> / <strong>test123</strong>
+            </p>
             <label htmlFor="demo-display-name">
               Nombre (opcional)
               <input
@@ -173,15 +172,51 @@ function LoginModal({ onClose, onSuccess }) {
                 value={displayName}
               />
             </label>
+            <label htmlFor="demo-user">
+              Usuario
+              <input
+                id="demo-user"
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="test"
+                type="text"
+                value={email}
+              />
+            </label>
+            <label htmlFor="demo-password">
+              Contraseña
+              <input
+                id="demo-password"
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="test123"
+                type="password"
+                value={password}
+              />
+            </label>
             <button
               className="login-modal-submit"
               disabled={status === 'authenticating'}
-              onClick={() => enterDemo('admin')}
+              onClick={async () => {
+                setFormError('')
+                try {
+                  await dispatch(
+                    signIn({
+                      email: email.trim() || 'test',
+                      password: password || 'test123',
+                      displayName: displayName.trim() || 'Test Admin',
+                      role: 'admin',
+                    }),
+                  ).unwrap()
+                  onSuccess?.()
+                  onClose()
+                } catch (err) {
+                  setFormError(err || 'No se pudo iniciar sesión.')
+                }
+              }}
               type="button"
             >
               {status === 'authenticating'
                 ? 'Preparando…'
-                : 'Entrar como administrador'}
+                : 'Entrar como administrador (test)'}
               {status === 'authenticating' ? (
                 <span className="button-spinner" />
               ) : (

@@ -126,6 +126,10 @@ export async function restoreSession() {
   }
 }
 
+/** Credenciales de demostración predefinidas (modo local). */
+export const DEMO_ADMIN_USER = 'test'
+export const DEMO_ADMIN_PASSWORD = 'test123'
+
 export async function signIn(credentials: {
   email: string
   password: string
@@ -133,9 +137,44 @@ export async function signIn(credentials: {
   displayName?: string
 }) {
   const displayName = credentials.displayName?.trim() || ''
+  const loginId = (credentials.email || '').trim().toLowerCase()
+  const password = credentials.password || ''
 
   if (!isSupabaseConfigured) {
-    const identity = demoIdentity(credentials.role ?? 'admin', displayName)
+    // Usuario predefinido: test / test123 → administrador con historial de 4 meses
+    const isKnownTest =
+      loginId === DEMO_ADMIN_USER ||
+      loginId === 'test@mesa.local' ||
+      loginId === ''
+
+    if (
+      loginId &&
+      password &&
+      !isKnownTest &&
+      password !== DEMO_ADMIN_PASSWORD &&
+      !credentials.role
+    ) {
+      throw new Error(
+        'Credenciales incorrectas. En modo demo usa test / test123.',
+      )
+    }
+
+    if (
+      isKnownTest &&
+      password &&
+      password !== DEMO_ADMIN_PASSWORD &&
+      !credentials.role
+    ) {
+      throw new Error('Contraseña incorrecta. Usa test123.')
+    }
+
+    const role: 'admin' | 'cashier' =
+      credentials.role === 'cashier' ? 'cashier' : 'admin'
+
+    const identity = demoIdentity(
+      role,
+      displayName || (role === 'admin' ? 'Test Admin' : 'Equipo de caja'),
+    )
     localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(identity))
     setStoredDisplayName(identity.displayName)
     touchActivity()
