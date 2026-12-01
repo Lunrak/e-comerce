@@ -13,6 +13,7 @@ const authSlice = createSlice({
   initialState: {
     user: null,
     profile: null,
+    displayName: '',
     status: 'loading',
     error: null,
   },
@@ -20,8 +21,12 @@ const authSlice = createSlice({
     clearAuth(state) {
       state.user = null
       state.profile = null
+      state.displayName = ''
       state.status = 'unauthenticated'
       state.error = null
+    },
+    setDisplayName(state, action) {
+      state.displayName = action.payload || ''
     },
   },
   extraReducers: (builder) => {
@@ -33,11 +38,13 @@ const authSlice = createSlice({
       .addCase(restoreAuth.fulfilled, (state, action) => {
         state.user = action.payload?.user ?? null
         state.profile = action.payload?.profile ?? null
+        state.displayName = action.payload?.displayName ?? ''
         state.status = action.payload ? 'authenticated' : 'unauthenticated'
       })
       .addCase(restoreAuth.rejected, (state, action) => {
         state.user = null
         state.profile = null
+        state.displayName = ''
         state.status = 'unauthenticated'
         state.error = action.error.message
       })
@@ -48,6 +55,7 @@ const authSlice = createSlice({
       .addCase(signIn.fulfilled, (state, action) => {
         state.user = action.payload.user
         state.profile = action.payload.profile
+        state.displayName = action.payload.displayName || ''
         state.status = 'authenticated'
       })
       .addCase(signIn.rejected, (state, action) => {
@@ -57,11 +65,12 @@ const authSlice = createSlice({
       .addCase(signOut.fulfilled, (state) => {
         state.user = null
         state.profile = null
+        state.displayName = ''
         state.status = 'unauthenticated'
         state.error = null
       })
   },
 })
 
-export const { clearAuth } = authSlice.actions
+export const { clearAuth, setDisplayName } = authSlice.actions
 export default authSlice.reducer

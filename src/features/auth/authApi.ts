@@ -2,17 +2,63 @@ import { requireSupabase } from '../../lib/supabase.ts'
 import { isSupabaseConfigured } from '../../lib/supabase.ts'
 
 const DEMO_SESSION_KEY = 'mesa:demo-session:v1'
+const ACTIVITY_KEY = 'mesa:last-activity:v1'
+const DISPLAY_NAME_KEY = 'mesa:display-name:v1'
+const SESSION_TIMEOUT_MS = 3 * 60 * 60 * 1000 // 3 horas
 
-function demoIdentity(role: 'admin' | 'cashier' = 'admin') {
+export function touchActivity() {
+  try {
+    localStorage.setItem(ACTIVITY_KEY, String(Date.now()))
+  } catch {
+    // ignore
+  }
+}
+
+export function isSessionExpired() {
+  try {
+    const raw = localStorage.getItem(ACTIVITY_KEY)
+    if (!raw) return true
+    const last = Number(raw)
+    if (!Number.isFinite(last)) return true
+    return Date.now() - last > SESSION_TIMEOUT_MS
+  } catch {
+    return true
+  }
+}
+
+export function getStoredDisplayName() {
+  try {
+    return localStorage.getItem(DISPLAY_NAME_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+
+function setStoredDisplayName(name: string) {
+  try {
+    if (name) localStorage.setItem(DISPLAY_NAME_KEY, name)
+    else localStorage.removeItem(DISPLAY_NAME_KEY)
+  } catch {
+    // ignore
+  }
+}
+
+function demoIdentity(
+  role: 'admin' | 'cashier' = 'admin',
+  displayName?: string,
+) {
   const profile = {
     id: `demo-${role}`,
     business_id: 'demo-restaurant',
-    full_name: role === 'admin' ? 'Hansel Rodriguez' : 'Equipo de caja',
+    full_name:
+      displayName ||
+      (role === 'admin' ? 'Hansel Rodriguez' : 'Equipo de caja'),
     role,
   }
   return {
     user: { id: profile.id, email: `${role}@mesa.local` },
     profile,
+    displayName: profile.full_name,
   }
 }
 
@@ -34,23 +80,49 @@ async function getProfile(userId: string) {
 }
 
 export async function restoreSession() {
+  if (isSessionExpired()) {
+    if (!isSupabaseConfigured) {
+      localStorage.removeItem(DEMO_SESSION_KEY)
+    } else {
+      try {
+        const client = requireSupabase()
+        await client.auth.signOut()
+      } catch {
+        // ignore
+      }
+    }
+    setStoredDisplayName('')
+    return null
+  }
+
   if (!isSupabaseConfigured) {
     try {
       const session = localStorage.getItem(DEMO_SESSION_KEY)
-      return session ? JSON.parse(session) : null
+      if (!session) return null
+      const parsed = JSON.parse(session)
+      touchActivity()
+      return {
+        ...parsed,
+        displayName:
+          getStoredDisplayName() || parsed.profile?.full_name || '',
+      }
     } catch {
       localStorage.removeItem(DEMO_SESSION_KEY)
       return null
     }
   }
+
   const client = requireSupabase()
   const { data, error } = await client.auth.getSession()
   if (error) throw error
   if (!data.session) return null
 
+  const profile = await getProfile(data.session.user.id)
+  touchActivity()
   return {
     user: data.session.user,
-    profile: await getProfile(data.session.user.id),
+    profile,
+    displayName: getStoredDisplayName() || profile.full_name || '',
   }
 }
 
@@ -58,21 +130,35 @@ export async function signIn(credentials: {
   email: string
   password: string
   role?: 'admin' | 'cashier'
+  displayName?: string
 }) {
+  const displayName = credentials.displayName?.trim() || ''
+
   if (!isSupabaseConfigured) {
-    const identity = demoIdentity(credentials.role ?? 'admin')
+    const identity = demoIdentity(credentials.role ?? 'admin', displayName)
     localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(identity))
+    setStoredDisplayName(identity.displayName)
+    touchActivity()
     return identity
   }
+
   const client = requireSupabase()
-  const { data, error } = await client.auth.signInWithPassword(credentials)
+  const { data, error } = await client.auth.signInWithPassword({
+    email: credentials.email,
+    password: credentials.password,
+  })
   if (error) throw error
   if (!data.user) throw new Error('Supabase no devolvió un usuario válido.')
 
   try {
+    const profile = await getProfile(data.user.id)
+    const name = displayName || profile.full_name || ''
+    setStoredDisplayName(name)
+    touchActivity()
     return {
       user: data.user,
-      profile: await getProfile(data.user.id),
+      profile,
+      displayName: name,
     }
   } catch (profileError) {
     await client.auth.signOut()
@@ -81,6 +167,12 @@ export async function signIn(credentials: {
 }
 
 export async function signOut() {
+  setStoredDisplayName('')
+  try {
+    localStorage.removeItem(ACTIVITY_KEY)
+  } catch {
+    // ignore
+  }
   if (!isSupabaseConfigured) {
     localStorage.removeItem(DEMO_SESSION_KEY)
     return

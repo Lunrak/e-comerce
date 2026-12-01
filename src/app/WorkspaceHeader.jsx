@@ -18,11 +18,16 @@ function WorkspaceHeader({
   cashOpen,
   isAdmin,
   profile,
+  displayName,
   onCashClick,
   onMore,
   onNavigate,
   onSignOut,
+  onGoToStore,
 }) {
+  const greetingName =
+    displayName || profile?.full_name || 'Equipo'
+
   return (
     <header className="topbar app-topbar">
       <a
@@ -45,7 +50,8 @@ function WorkspaceHeader({
       </a>
 
       <div className="workspace-business-name">
-        HANSEL RODRIGUEZ <span>·</span> LA HABANA
+        {greetingName ? `Bienvenido, ${greetingName}` : 'HANSEL RODRIGUEZ'}{' '}
+        <span>·</span> LA HABANA
       </div>
 
       <nav aria-label="Secciones principales" className="workspace-nav">
@@ -70,6 +76,16 @@ function WorkspaceHeader({
       </nav>
 
       <div className="topbar-right">
+        {typeof onGoToStore === 'function' && (
+          <button
+            className="cash-top-action"
+            onClick={onGoToStore}
+            type="button"
+            title="Ir a la tienda pública"
+          >
+            <span>Tienda</span>
+          </button>
+        )}
         <span
           className={`header-register-status ${cashOpen ? 'register-status-open' : ''}`}
         >
@@ -87,9 +103,9 @@ function WorkspaceHeader({
         </button>
         <div className="store-switcher">
           <span className="store-avatar">
-            {(profile?.full_name || 'HR').slice(0, 1)}
+            {(greetingName || 'HR').slice(0, 1).toUpperCase()}
           </span>
-          <span>{profile?.full_name || 'Equipo'}</span>
+          <span>{greetingName}</span>
         </div>
         <button
           aria-label="Cerrar sesión"
